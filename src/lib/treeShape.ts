@@ -1,3 +1,5 @@
+import { BRANCH_TO_MAP, MAP_AREAS, SHORT_LABELS, mapAreaOf } from './mapAreas';
+export { SHORT_LABELS, BRANCH_TO_MAP, MAP_AREAS, mapAreaOf };
 // Geometría determinista del árbol vivo. Se genera por código, siempre igual.
 
 export const VB_W = 360;
@@ -61,100 +63,129 @@ const CX = 180;
 const TRUNK_TOP = 196;
 const TRUNK_BASE = 404;
 
-// Orden de las áreas por rama: izquierda de abajo arriba, derecha de abajo arriba.
-export const BRANCH_ORDER: { areaId: string; side: -1 | 1; level: number }[] = [
-  { areaId: 'fisica', side: -1, level: 0 },
-  { areaId: 'deportiva', side: -1, level: 1 },
-  { areaId: 'personal', side: -1, level: 2 },
-  { areaId: 'mental', side: -1, level: 3 },
-  { areaId: 'espiritual', side: -1, level: 4 },
-  { areaId: 'familiar', side: -1, level: 5 },
-  { areaId: 'creativa', side: 1, level: 0 },
-  { areaId: 'intelectual', side: 1, level: 1 },
-  { areaId: 'social', side: 1, level: 2 },
-  { areaId: 'oficios', side: 1, level: 3 },
-  { areaId: 'economica', side: 1, level: 4 },
-  { areaId: 'voluntariado', side: 1, level: 5 },
+// Tres áreas del Mapa a cada lado del núcleo, en disposición simétrica.
+// De arriba abajo: izquierda Física, Social, Espiritual; derecha Mental, Intelectual, Financiera.
+const TREE_LAYOUT: { mapId: string; side: -1 | 1; tier: number }[] = [
+  { mapId: 'espiritual', side: -1, tier: 0 },
+  { mapId: 'social', side: -1, tier: 1 },
+  { mapId: 'fisica', side: -1, tier: 2 },
+  { mapId: 'financiera', side: 1, tier: 0 },
+  { mapId: 'intelectual', side: 1, tier: 1 },
+  { mapId: 'mental', side: 1, tier: 2 },
 ];
 
-export const SHORT_LABELS: Record<string, string> = {
-  fisica: 'Cuerpo',
-  deportiva: 'Movimiento',
-  personal: 'Personal',
-  mental: 'Interior',
-  espiritual: 'Sentido',
-  familiar: 'Familia',
-  creativa: 'Escritura',
-  intelectual: 'Aprender',
-  social: 'Personas',
-  oficios: 'Trabajo',
-  economica: 'Recursos',
-  voluntariado: 'Servicio',
-};
+// level par e impar pertenecen a la misma pareja; el par es la rama inferior.
+export const BRANCH_ORDER: { areaId: string; side: -1 | 1; level: number }[] = TREE_LAYOUT.flatMap((l) => {
+  const area = MAP_AREAS.find((a) => a.id === l.mapId)!;
+  return [
+    { areaId: area.branches[1], side: l.side, level: l.tier * 2 },
+    { areaId: area.branches[0], side: l.side, level: l.tier * 2 + 1 },
+  ];
+});
+
+// Coordenadas en distancia al centro. Las dos ramas de una pareja comparten el inicio hasta fork.
+const TIERS = [
+  { start: 390, fork: [44, 370], lower: [80, 357], upper: [80, 323], labelX: 92 },
+  { start: 326, fork: [40, 281], lower: [80, 261], upper: [80, 227], labelX: 92 },
+  { start: 252, fork: [25, 185], lower: [80, 160], upper: [63, 125], labelX: 92 },
+] as const;
+
+export type GroupLabel = { mapId: string; name: string; side: -1 | 1; x: number; y: number };
+
+export const GROUP_LABELS: GroupLabel[] = TREE_LAYOUT.map((l) => {
+  const t = TIERS[l.tier];
+  return {
+    mapId: l.mapId,
+    name: MAP_AREAS.find((a) => a.id === l.mapId)!.name,
+    side: l.side,
+    x: 180 + l.side * t.labelX,
+    y: t.upper[1] - 28,
+  };
+});
+
+function quad(a: Pt, c: Pt, b: Pt, t: number): Pt {
+  return {
+    x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * c.x + t * t * b.x,
+    y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y,
+  };
+}
 
 function buildBranch(areaId: string, side: -1 | 1, level: number, seed: number): BranchGeom {
   const r = rng(seed);
-  const startY = 384 - level * 33;
-  const start: Pt = { x: CX + side * 2, y: startY };
-  // Ángulo desde la vertical al salir del tronco: abierto abajo, erguido arriba.
-  const angle = 80 - level * 9 + (r() - 0.5) * 6;
-  const length = 128 - level * 6 + (r() - 0.5) * 10;
-  // Punto de control: sale hacia fuera y la punta se levanta (curva orgánica).
-  const c: Pt = {
-    x: start.x + side * Math.sin(rad(angle)) * length * 0.62,
-    y: start.y - Math.cos(rad(angle)) * length * 0.42,
+  const tier = Math.floor(level / 2);
+  const upper = level % 2 === 1;
+  const t = TIERS[tier];
+  const start: Pt = { x: CX + side * 2, y: t.start };
+  const fork: Pt = { x: CX + side * t.fork[0], y: t.fork[1] };
+  const stemControl: Pt = {
+    x: CX + side * t.fork[0] * 0.42,
+    y: t.start - (t.start - t.fork[1]) * 0.12,
   };
-  let tip: Pt = {
-    x: start.x + side * Math.sin(rad(angle - 16)) * length,
-    y: start.y - Math.cos(rad(angle - 16)) * length * 1.02,
-  };
-  tip = { x: Math.max(30, Math.min(VB_W - 30, tip.x)), y: tip.y };
-  const q = (t: number): Pt => ({
-    x: (1 - t) * (1 - t) * start.x + 2 * (1 - t) * t * c.x + t * t * tip.x,
-    y: (1 - t) * (1 - t) * start.y + 2 * (1 - t) * t * c.y + t * t * tip.y,
-  });
-  const tangent = (t: number) => {
-    const dx = 2 * (1 - t) * (c.x - start.x) + 2 * t * (tip.x - c.x);
-    const dy = 2 * (1 - t) * (c.y - start.y) + 2 * t * (tip.y - c.y);
-    return (Math.atan2(side * dx, -dy) * 180) / Math.PI; // grados desde la vertical, hacia fuera
+  const end = upper ? t.upper : t.lower;
+  const tip: Pt = { x: CX + side * end[0], y: end[1] };
+  // La pareja se abre desde el mismo punto: una rama hacia fuera y otra hacia arriba.
+  const c: Pt = upper
+    ? { x: fork.x + (tip.x - fork.x) * 0.18, y: tip.y + (fork.y - tip.y) * 0.30 }
+    : { x: fork.x + (tip.x - fork.x) * 0.55, y: fork.y + (tip.y - fork.y) * 0.35 };
+
+  const q = (u: number): Pt => quad(fork, c, tip, u);
+  const tangent = (u: number) => {
+    const dx = 2 * (1 - u) * (c.x - fork.x) + 2 * u * (tip.x - c.x);
+    const dy = 2 * (1 - u) * (c.y - fork.y) + 2 * u * (tip.y - c.y);
+    return (Math.atan2(side * dx, -dy) * 180) / Math.PI;
   };
   const strokes: BranchGeom['strokes'] = [
-    { d: `M${f(start.x)} ${f(start.y)} Q${f(c.x)} ${f(c.y)} ${f(tip.x)} ${f(tip.y)}`, w: 1.6 - level * 0.08 },
+    {
+      d: `M${f(start.x)} ${f(start.y)} Q${f(stemControl.x)} ${f(stemControl.y)} ${f(fork.x)} ${f(fork.y)} Q${f(c.x)} ${f(c.y)} ${f(tip.x)} ${f(tip.y)}`,
+      w: 1.65 - level * 0.08,
+    },
   ];
   const leaves: BranchGeom['leaves'] = [];
+  const length = 76;
 
   const twigs = [
-    { t: 0.42, dir: -1 },
-    { t: 0.66, dir: 1 },
-    { t: 0.84, dir: -1 },
+    { t: 0.18, dir: upper ? -1 : 1 },
+    { t: 0.58, dir: upper ? -1 : 1 },
+    { t: 0.82, dir: upper ? 1 : -1 },
   ];
   twigs.forEach((tw, i) => {
     const p = q(tw.t);
-    const a = tangent(tw.t) + tw.dir * (38 + r() * 10);
-    const tl = length * (0.36 - i * 0.06) * (0.9 + r() * 0.2);
-    const end: Pt = { x: p.x + side * Math.sin(rad(a)) * tl, y: p.y - Math.cos(rad(a)) * tl };
-    strokes.push({ d: curve(p, end, side * tw.dir * 4), w: 0.8 });
-    // ramita terciaria corta en las dos primeras
+    const a = tangent(tw.t) + tw.dir * (32 + r() * 10);
+    const tl = length * (0.30 - i * 0.04) * (0.9 + r() * 0.2);
+    const endTwig: Pt = { x: p.x + side * Math.sin(rad(a)) * tl, y: p.y - Math.cos(rad(a)) * tl };
+    strokes.push({ d: curve(p, endTwig, side * tw.dir * 3), w: 0.8 });
     if (i < 2) {
-      const m = along(p, end, 0.55);
+      const m = along(p, endTwig, 0.55);
       const a2 = a - tw.dir * 32;
       const e2: Pt = { x: m.x + side * Math.sin(rad(a2)) * tl * 0.5, y: m.y - Math.cos(rad(a2)) * tl * 0.5 };
       strokes.push({ d: curve(m, e2, 2), w: 0.6 });
       leaves.push({ x: e2.x, y: e2.y, r: 1.8, a: -a2 * side });
     }
-    leaves.push({ x: end.x, y: end.y, r: 2.3, a: -a * side });
-    const mid = along(p, end, 0.62);
+    leaves.push({ x: endTwig.x, y: endTwig.y, r: 2.3, a: -a * side });
+    const mid = along(p, endTwig, 0.62);
     leaves.push({ x: mid.x, y: mid.y, r: 1.7, a: -a * side + 35 });
   });
-  for (const t of [0.5, 0.74]) {
-    const p = q(t);
+  // Una ramita en el tramo común para dar continuidad orgánica.
+  if (upper) {
+    const p = quad(start, stemControl, fork, 0.65);
+    const a = tier === 2 ? 12 : tier === 1 ? 25 : 115;
+    const e: Pt = { x: p.x + side * Math.sin(rad(a)) * 22, y: p.y - Math.cos(rad(a)) * 22 };
+    strokes.push({ d: curve(p, e, side * 3), w: 0.7 });
+    leaves.push({ x: e.x, y: e.y, r: 1.9, a: -a * side });
+  }
+  for (const u of [0.4, 0.9]) {
+    const p = q(u);
     leaves.push({ x: p.x, y: p.y - 2, r: 1.8, a: side * 40 });
   }
 
-  const label: Pt = { x: tip.x + side * 12, y: tip.y - 10 };
-  const spine: Pt[] = [];
-  for (let i = 0; i <= 10; i++) spine.push(q(i / 10));
-  return { areaId, side, strokes, leaves, tip, label, spine };
+  const label: Pt = { x: CX + side * t.labelX, y: tip.y - 6 };
+  const spine: Pt[] = [
+    start,
+    quad(start, stemControl, fork, 0.5),
+    fork,
+    ...Array.from({ length: 8 }, (_, i) => q((i + 1) / 8)),
+  ];
+  return { areaId, side, tip, label, spine, strokes, leaves };
 }
 
 function buildRoots(growth: number) {
@@ -189,7 +220,8 @@ let cache: { key: number; geom: TreeGeom } | null = null;
 export function buildTree(growth: number): TreeGeom {
   const key = Math.round(growth * 20);
   if (cache && cache.key === key) return cache.geom;
-  const branches = BRANCH_ORDER.map((b, i) => buildBranch(b.areaId, b.side, b.level, 100 + i * 17));
+  // Misma semilla a izquierda y derecha: el árbol queda simétrico.
+  const branches = BRANCH_ORDER.map((b) => buildBranch(b.areaId, b.side, b.level, 100 + b.level * 17));
   const { roots, dust } = buildRoots(key / 20);
   const geom: TreeGeom = {
     trunk: [

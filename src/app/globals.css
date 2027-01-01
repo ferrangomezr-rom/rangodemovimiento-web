@@ -4307,3 +4307,103 @@ a, button, .btn, .nav-link, .text-link, .escrito-card, .home-go a, .chip, .ratin
     line-height: 1.3;
   }
 }
+
+
+/* v8: relación entre las 6 áreas del Mapa y las 12 ramas de ROMA */
+.hero-opereit .hero-tree .living-tree {
+  width: min(88%, 23rem);
+  justify-self: center;
+}
+.home-roma > .roma-branches {
+  grid-column: 1;
+  grid-row: 4;
+  align-self: stretch;
+  margin-top: 1.4rem;
+  text-align: left;
+}
+.home-roma > .roma-demo {
+  grid-row: 1 / span 5;
+}
+.home-roma > .home-roma-note {
+  grid-row: 5;
+}
+.roma-branches-lead {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+  line-height: 1.35;
+  color: var(--ink);
+}
+.roma-branches-note {
+  margin: 0.5rem 0 1rem;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.roma-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.75rem;
+  margin: 0;
+}
+.roma-pairs > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem 0.75rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--line);
+}
+.roma-pairs dt {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.1rem;
+  color: var(--gold);
+}
+.roma-pairs dd {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.lt-group-label {
+  font-family: sans-serif;
+  font-size: 8.8px;
+  letter-spacing: 0.08em;
+}
+.reading-next {
+  margin-top: 1.4rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.reading-next > p:last-child {
+  margin: 0.35rem 0 1rem;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+@media (max-width: 1199px) and (min-width: 721px) {
+  .roma-pairs { grid-template-columns: minmax(0, 1fr); }
+  .roma-pairs > div { padding: 0.45rem 0; }
+}
+@media (max-width: 720px) {
+  .home-roma {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .home-roma > .kicker { order: 1; }
+  .home-roma > h2 { order: 2; }
+  .home-roma > .section-lead { order: 3; }
+  .home-roma > .roma-demo { order: 4; align-self: center; }
+  .home-roma > .roma-branches { order: 5; margin-top: 1.75rem; }
+  .home-roma > .home-roma-note { order: 6; }
+  .roma-pairs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 899px) {
+  .hero-opereit .hero-tree .living-tree {
+    width: 100%;
+    max-width: 13.5rem;
+    margin-left: auto;
+  }
+}

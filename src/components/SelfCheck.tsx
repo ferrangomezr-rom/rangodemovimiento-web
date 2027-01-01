@@ -248,7 +248,8 @@ export function SelfCheck() {
 
       <p className="quiet">
         {MAP_NOTE[state.lang]}<br />
-        {MAP_PURPOSE[state.lang]}
+        {MAP_PURPOSE[state.lang]}<br />
+        {MAP_VIEWS[state.lang]}
       </p>
 
       <div className={large ? "workspace is-large" : "workspace"}>
@@ -676,6 +677,24 @@ const READING_COPY: Record<
   },
 };
 
+const NEXT_DIARY: Record<Lang, { label: string; text: string; button: string }> = {
+  es: {
+    label: "Siguiente paso",
+    text: "Lleva este movimiento al Diario. Escríbelo ahí, cierra la pantalla y hazlo. Si quieres, al volver anotas cómo fue.",
+    button: "Continuar en el Diario",
+  },
+  ca: {
+    label: "Pas següent",
+    text: "Porta aquest moviment al Diari. Escriu-lo allà, tanca la pantalla i fes-lo. Si vols, en tornar anotes com ha anat.",
+    button: "Continuar al Diari",
+  },
+  en: {
+    label: "Next step",
+    text: "Take this move to the Journal. Write it down there, close the screen and do it. If you like, note how it went when you come back.",
+    button: "Continue in the Journal",
+  },
+};
+
 function ReadingPanel({
   lang,
   reading,
@@ -721,10 +740,16 @@ function ReadingPanel({
         </div>
       )}
 
+      {ready ? (
+        <div className="reading-next">
+          <p className="reading-label">{NEXT_DIARY[lang].label}</p>
+          <p>{NEXT_DIARY[lang].text}</p>
+        </div>
+      ) : null}
       <div className="reading-cta">
         {ready ? (
           <Link className="btn btn-primary" href="/diario-rom#hoy" onClick={onCarry}>
-            {PROMISE[lang].carry}
+            {NEXT_DIARY[lang].button}
           </Link>
         ) : (
           <a className="btn btn-primary" href="#dim-fisica">
@@ -782,11 +807,17 @@ function ReadingPanel({
       ) : null}
 
       <p className="quiet">
-        {ready ? PROMISE[lang].after : c.carryNote} {c.local}
+        {ready ? "" : c.carryNote} {c.local}
       </p>
     </section>
   );
 }
+
+const MAP_VIEWS: Record<Lang, string> = {
+  es: "El Mapa te muestra tu vida de lejos, en 6 áreas: Física, Mental, Social, Intelectual, Espiritual y Financiera. ROMA, de cerca, en 12.",
+  ca: "El Mapa et mostra la teva vida de lluny, en 6 àrees: Física, Mental, Social, Intel·lectual, Espiritual i Financera. ROMA, de prop, en 12.",
+  en: "The Map shows your life from afar, in 6 areas: Physical, Mental, Social, Intellectual, Spiritual and Financial. ROMA shows it up close, in 12.",
+};
 
 const PROMISE: Record<
   Lang,

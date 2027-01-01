@@ -26,7 +26,7 @@ export default function AboutPage() {
           <p>Corre distancias, escribe y construye ROM.</p>
           <p>
             ROM es un sistema: el Mapa ROM, el Diario de Movimientos, la Newsletter y ROMA. El Mapa sitúa dónde estás
-            en seis dimensiones. El Diario sostiene el día. La Newsletter es donde Ferran escribe.
+            en seis áreas: Física, Mental, Social, Intelectual, Espiritual y Financiera. ROMA mira de cerca cada una de esas áreas en dos ramas, doce en total. El Diario sostiene el día. La Newsletter es donde Ferran escribe.
           </p>
           <p>
             Ese trabajo crece hacia un ecosistema de movimiento, aprendizaje y preparación. Empieza

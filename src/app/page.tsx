@@ -4,6 +4,7 @@ import Link from "next/link";
 import { EscritosPreview } from "@/components/EscritosPreview";
 import { LivingTreeMark } from "@/components/LivingTreeMark";
 import { RomaDemo } from "@/components/RomaDemo";
+import { MAP_AREAS, SHORT_LABELS } from "@/lib/mapAreas";
 import { JsonLd } from "@/components/JsonLd";
 import { latestPosts } from "@/lib/substack";
 
@@ -34,21 +35,16 @@ export default async function HomePage() {
             <h1>En dos minutos, ves dónde estás.</h1>
             <p className="hero-thesis">«La tecnología debe ampliar nuestra relación con la realidad, no sustituirla.»</p>
             <p className="hero-lede">
-              Dos minutos, sin registro: ves dónde estás, comprendes qué está pasando y sales a
-              moverte. No te falta información: sobra ruido.
+              Ves dónde estás, comprendes qué pasa y sales a moverte. No te falta información: sobra ruido.
             </p>
             <div className="cta-row">
               <Link className="btn btn-primary" href="/self-check">
                 Hacer el Mapa · 2 minutos
               </Link>
-              <Link className="btn btn-secondary" href="/diario-rom#hoy">
-                Ir a Hoy en el Diario
-              </Link>
             </div>
           </div>
-          <div className="hero-aside hero-tree" aria-hidden="false">
-            <LivingTreeMark />
-            <p className="hero-tree-caption">El árbol de ROMA: tus 12 áreas</p>
+          <div className="hero-aside hero-tree" aria-hidden="true">
+            <LivingTreeMark decorative />
           </div>
         </div>
       </section>
@@ -59,7 +55,7 @@ export default async function HomePage() {
           <li>
             <span>01</span>
             <strong>Mirar</strong>
-            <p>Seis barras en el Mapa, empezando por el cuerpo. Tu foto de hoy.</p>
+            <p>Seis barras en el Mapa, una por área, empezando por el cuerpo. Tu foto de hoy.</p>
           </li>
           <li>
             <span>02</span>
@@ -87,6 +83,22 @@ export default async function HomePage() {
           Hoy empieza en el móvil. Mañana será una voz. Algún día, una presencia a tu lado. Siempre
           con el mismo fin: que lleves tú el mando de tu vida sin dejar ninguna parte atrás.
         </p>
+        <div className="roma-branches" aria-labelledby="roma-branches-title">
+          <p className="roma-branches-lead" id="roma-branches-title">
+            El Mapa te muestra tu vida de lejos, en 6 áreas. ROMA, de cerca, en 12.
+          </p>
+          <p className="roma-branches-note">
+            En el centro del árbol estás tú. Cada área del Mapa se abre en dos ramas.
+          </p>
+          <dl className="roma-pairs">
+            {MAP_AREAS.map((area) => (
+              <div key={area.id}>
+                <dt>{area.name}</dt>
+                <dd>{area.branches.map((id) => SHORT_LABELS[id]).join(" · ")}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
         <RomaDemo />
         <p className="home-roma-note">
           Mientras tanto, puedes empezar por el{" "}

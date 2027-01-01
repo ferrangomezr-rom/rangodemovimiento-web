@@ -1,4 +1,4 @@
-import { buildTree, SHORT_LABELS, VB_H, VB_W } from "@/lib/treeShape";
+import { buildTree, GROUP_LABELS, SHORT_LABELS, VB_H, VB_W } from "@/lib/treeShape";
 
 /**
  * Árbol vivo de ROMA, llevado a la web como motivo visual.
@@ -10,16 +10,18 @@ const GOLD_SOFT = "214, 170, 104";
 const LIT = new Set(["familiar", "espiritual", "deportiva", "social", "creativa"]);
 const SPROUT = new Set(["deportiva", "creativa"]);
 
-export function LivingTreeMark({ className }: { className?: string }) {
+export function LivingTreeMark({ className, decorative = false }: { className?: string; decorative?: boolean }) {
   const geom = buildTree(0.6);
   const rootTone = 0.35 + 0.4 * 0.6;
 
   return (
     <svg
       className={["living-tree", className].filter(Boolean).join(" ")}
-      viewBox={`-34 -8 ${VB_W + 68} ${VB_H + 8}`}
-      role="img"
-      aria-label="Árbol vivo de ROMA: doce ramas, una por área de la vida, algunas encendidas en dorado."
+      viewBox={decorative ? ("30 80 300 520") : ("-34 -8 428 608")}
+      role={decorative ? undefined : "img"}
+      aria-hidden={decorative ? true : undefined}
+      focusable={decorative ? false : undefined}
+      aria-label={decorative ? undefined : "Árbol vivo de ROMA: el núcleo en el centro y doce ramas, dos por cada una de las seis áreas del Mapa."}
     >
       <defs>
         <radialGradient id="lt-halo" cx="50%" cy="50%" r="50%">
@@ -137,6 +139,8 @@ export function LivingTreeMark({ className }: { className?: string }) {
                 <circle cx={b.side * 1.5} cy={-11.5} r={1.5} fill="#fff6dc" />
               </g>
             ) : null}
+            {!decorative ? (
+              <>
             <line
               x1={b.tip.x + b.side * 4}
               y1={b.tip.y - 2}
@@ -154,9 +158,18 @@ export function LivingTreeMark({ className }: { className?: string }) {
             >
               {SHORT_LABELS[b.areaId] ?? b.areaId}
             </text>
+              </>
+            ) : null}
           </g>
         );
       })}
+      {!decorative
+        ? GROUP_LABELS.map((g) => (
+            <text key={g.mapId} className="lt-group-label" x={g.x + g.side * 4} y={g.y + 2} textAnchor={g.side < 0 ? "end" : "start"} fill="rgba(214, 200, 174, 0.62)">
+              {g.name.toUpperCase()}
+            </text>
+          ))
+        : null}
     </svg>
   );
 }
